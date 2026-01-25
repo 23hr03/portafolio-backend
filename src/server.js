@@ -53,6 +53,6 @@ app.post("/api/contact", async (req, res) => {
 });
 
 // Server
-app.listen(process.env.PORT, () => {
-  console.log(`✅ Backend escuchando en http://localhost:${process.env.PORT}`);
-});
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`Server on ${PORT}`));
+
