@@ -8,9 +8,13 @@ dotenv.config();
 const app = express();
 
 // Middleware
-app.use(cors({
-  origin: process.env.FRONTEND_URL
-}));
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    methods: ["POST"],
+  })
+);
+
 app.use(express.json());
 
 // ✅ Transporter (UNO SOLO)
