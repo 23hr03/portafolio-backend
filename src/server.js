@@ -7,30 +7,35 @@ dotenv.config();
 
 const app = express();
 
-// CORS (importante en producción)
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL,
-    methods: ["GET", "POST"],
-  })
-);
+const allowed = [
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+];
+
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (allowed.includes(origin)) return cb(null, true);
+    return cb(new Error("CORS bloqueado: " + origin));
+  },
+  methods: ["GET", "POST"],
+}));
 
 app.use(express.json());
 
-// ✅ transporter global (NO dentro del endpoint)
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
   },
-  // ✅ evita “cuelgues”
-  connectionTimeout: 10000, // 10s
-  greetingTimeout: 10000,   // 10s
-  socketTimeout: 15000,     // 15s
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
 });
 
 app.get("/", (req, res) => res.send("OK"));
+app.get("/health", (req, res) => res.json({ ok: true }));
 
 app.post("/api/contact", async (req, res) => {
   const { name, email, message } = req.body;
@@ -40,13 +45,11 @@ app.post("/api/contact", async (req, res) => {
   }
 
   try {
-    // opcional: confirmación rápida de conexión (sirve para debug)
-    // await transporter.verify();
-
     await transporter.sendMail({
       from: `"Portfolio" <${process.env.MAIL_USER}>`,
       to: process.env.MAIL_TO,
       subject: `📩 Nuevo mensaje de ${name}`,
+      replyTo: email,
       html: `
         <h3>Nuevo mensaje desde el portfolio</h3>
         <p><b>Nombre:</b> ${name}</p>
@@ -63,6 +66,5 @@ app.post("/api/contact", async (req, res) => {
   }
 });
 
-// ✅ Render te da PORT sí o sí (usa ese)
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => console.log("✅ Server on", PORT));
