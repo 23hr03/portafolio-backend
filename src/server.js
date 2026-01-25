@@ -7,26 +7,31 @@ dotenv.config();
 
 const app = express();
 
-// Middleware
+// CORS (importante en producción)
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
-    methods: ["POST"],
+    methods: ["GET", "POST"],
   })
 );
 
 app.use(express.json());
 
-// ✅ Transporter (UNO SOLO)
+// ✅ transporter global (NO dentro del endpoint)
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
   },
+  // ✅ evita “cuelgues”
+  connectionTimeout: 10000, // 10s
+  greetingTimeout: 10000,   // 10s
+  socketTimeout: 15000,     // 15s
 });
 
-// Endpoint contacto
+app.get("/", (req, res) => res.send("OK"));
+
 app.post("/api/contact", async (req, res) => {
   const { name, email, message } = req.body;
 
@@ -35,10 +40,12 @@ app.post("/api/contact", async (req, res) => {
   }
 
   try {
+    // opcional: confirmación rápida de conexión (sirve para debug)
+    // await transporter.verify();
+
     await transporter.sendMail({
       from: `"Portfolio" <${process.env.MAIL_USER}>`,
       to: process.env.MAIL_TO,
-      replyTo: email,
       subject: `📩 Nuevo mensaje de ${name}`,
       html: `
         <h3>Nuevo mensaje desde el portfolio</h3>
@@ -49,16 +56,13 @@ app.post("/api/contact", async (req, res) => {
       `,
     });
 
-    res.json({ message: "Mensaje enviado correctamente" });
-  } catch (error) {
-    console.error("ERROR MAIL:", error);
-    res.status(500).json({ message: "Error al enviar el email" });
+    return res.json({ message: "Mensaje enviado correctamente" });
+  } catch (err) {
+    console.error("EMAIL ERROR:", err);
+    return res.status(500).json({ message: "Error al enviar el email" });
   }
 });
 
-// Server
+// ✅ Render te da PORT sí o sí (usa ese)
 const PORT = process.env.PORT || 3001;
-
-app.listen(PORT, () => {
-  console.log(`✅ Backend escuchando en ${PORT}`);
-});
+app.listen(PORT, () => console.log("✅ Server on", PORT));
