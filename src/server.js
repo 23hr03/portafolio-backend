@@ -50,7 +50,7 @@ app.post("/api/contact", async (req, res) => {
   try {
     await Promise.race([
       resend.emails.send({
-        from: "Portfolio <onboarding@resend.dev>",
+        from: "Portfolio  <onboarding@resend.dev>",
         to: process.env.MAIL_TO,
         reply_to: email,
         subject: `📩 Nuevo mensaje de ${name}`,
